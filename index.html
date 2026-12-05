@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartSave – Student Budget &amp; Expense Tracker</title>
+  <meta name="description" content="SmartSave helps college students manage monthly budgets, track daily expenses, analyze spending habits, and save smarter." />
+
+  <!-- Google Fonts: Inter & Poppins -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet" />
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Chart.js & Lucide Icons CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
+
+  <!-- Application Scripts -->
+  <script src="storage.js" defer></script>
+  <script src="dashboard.js" defer></script>
+  <script src="transactions.js" defer></script>
+  <script src="analytics.js" defer></script>
+  <script src="budget.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-header">
+        <a href="#dashboard" class="brand" data-nav="dashboard">
+          <div class="brand-logo" aria-hidden="true">
+            <i data-lucide="wallet"></i>
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">SmartSave</span>
+            <span class="brand-tagline">Manage Money. Save Better.</span>
+          </div>
+        </a>
+        <button id="sidebar-close-btn" class="icon-btn mobile-only" type="button" aria-label="Close navigation menu">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul class="nav-list">
+          <li>
+            <button class="nav-item active" type="button" data-page="dashboard">
+              <span class="nav-icon"><i data-lucide="layout-dashboard"></i></span>
+              <span class="nav-label">Dashboard</span>
+            </button>
+          </li>
+          <li>
+            <button class="nav-item" type="button" data-page="transactions">
+              <span class="nav-icon"><i data-lucide="receipt"></i></span>
+              <span class="nav-label">Transactions</span>
+            </button>
+          </li>
+          <li>
+            <button class="nav-item" type="button" data-page="analytics">
+              <span class="nav-icon"><i data-lucide="pie-chart"></i></span>
+              <span class="nav-label">Analytics</span>
+            </button>
+          </li>
+          <li>
+            <button class="nav-item" type="button" data-page="budget">
+              <span class="nav-icon"><i data-lucide="sliders-horizontal"></i></span>
+              <span class="nav-label">Budget Settings</span>
+            </button>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="edition-card">
+          <div class="edition-badge">
+            <i data-lucide="graduation-cap"></i>
+            <span>Student Edition</span>
+          </div>
+          <p class="version-text">Current version: 1.0</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+      <!-- Top Navigation Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menu-toggle-btn" class="icon-btn mobile-only" type="button" aria-label="Open navigation menu" aria-expanded="false">
+            <i data-lucide="menu"></i>
+          </button>
+          <div>
+            <h1 id="topbar-page-title" class="page-title">Dashboard</h1>
+            <p id="topbar-date-display" class="topbar-subtitle"></p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="month-pill" title="Current Month &amp; Year">
+            <i data-lucide="calendar"></i>
+            <span id="topbar-month-year"></span>
+          </div>
+
+          <button id="theme-toggle-btn" class="icon-btn" type="button" aria-label="Toggle light and dark theme" title="Toggle theme">
+            <i data-lucide="moon" id="theme-icon"></i>
+          </button>
+
+          <div class="notification-wrapper">
+            <button id="notification-btn" class="icon-btn" type="button" aria-label="View budget notifications" aria-expanded="false" title="Budget Alerts">
+              <i data-lucide="bell"></i>
+              <span id="notification-badge" class="notification-badge hidden">0</span>
+            </button>
+            <div id="notification-popover" class="notification-popover hidden" role="dialog" aria-label="Budget Notifications">
+              <div class="popover-header">
+                <h3>Budget Alerts</h3>
+                <span class="popover-tag">Smart Monitor</span>
+              </div>
+              <div id="notification-list" class="popover-body"></div>
+            </div>
+          </div>
+
+          <div class="profile-chip" title="Student Profile">
+            <div id="topbar-avatar" class="avatar">S</div>
+            <span id="topbar-student-name" class="profile-name">Student</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Page Views Container -->
+      <main class="content-area">
+        <!-- ===================== DASHBOARD PAGE ===================== -->
+        <section id="page-dashboard" class="page-view active" aria-labelledby="dashboard-greeting">
+          <!-- Welcome Banner -->
+          <div class="welcome-banner">
+            <div class="welcome-copy">
+              <h2 id="dashboard-greeting" class="welcome-title">Good Morning, Student!</h2>
+              <p class="welcome-subtitle">Here's your financial overview for this month.</p>
+            </div>
+            <div class="welcome-actions">
+              <div class="select-inline">
+                <label for="dashboard-month-select" class="sr-only">Select Month</label>
+                <select id="dashboard-month-select" class="form-control compact-select" aria-label="Filter dashboard by month"></select>
+              </div>
+              <button id="dashboard-add-expense-btn" class="btn btn-primary" type="button">
+                <i data-lucide="plus"></i>
+                <span>Add Expense</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Four Summary Cards -->
+          <div class="summary-grid">
+            <article class="summary-card">
+              <div class="summary-card-top">
+                <span class="summary-label">Monthly Budget</span>
+                <div class="summary-icon icon-purple">
+                  <i data-lucide="wallet"></i>
+                </div>
+              </div>
+              <p id="card-monthly-budget" class="summary-value">₹10,000</p>
+              <span class="summary-meta">Monthly spending limit</span>
+            </article>
+
+            <article class="summary-card">
+              <div class="summary-card-top">
+                <span class="summary-label">Total Expenses</span>
+                <div class="summary-icon icon-blue">
+                  <i data-lucide="trending-down"></i>
+                </div>
+              </div>
+              <p id="card-total-expenses" class="summary-value">₹0</p>
+              <span id="card-expenses-count" class="summary-meta">0 transactions</span>
+            </article>
+
+            <article class="summary-card">
+              <div class="summary-card-top">
+                <span class="summary-label">Remaining Balance</span>
+                <div class="summary-icon icon-green" id="card-balance-icon-wrap">
+                  <i data-lucide="piggy-bank"></i>
+                </div>
+              </div>
+              <p id="card-remaining-balance" class="summary-value text-success">₹10,000</p>
+              <span id="card-balance-meta" class="summary-meta">Available to spend</span>
+            </article>
+
+            <article class="summary-card">
+              <div class="summary-card-top">
+                <span class="summary-label">Savings Rate</span>
+                <div class="summary-icon icon-amber">
+                  <i data-lucide="bar-chart-3"></i>
+                </div>
+              </div>
+              <p id="card-savings-rate" class="summary-value">100%</p>
+              <span id="card-savings-meta" class="summary-meta">Of monthly budget saved</span>
+            </article>
+          </div>
+
+          <!-- Budget Progress Card -->
+          <section class="card budget-progress-card" aria-label="Monthly Budget Progress">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Budget Progress</h3>
+                <p class="card-subtitle">Track how much of your monthly allocation has been used</p>
+              </div>
+              <span id="progress-percentage-badge" class="status-pill status-success">0% Used</span>
+            </div>
+
+            <div class="progress-stats-row">
+              <div class="progress-stat">
+                <span class="stat-label">Monthly Budget</span>
+                <strong id="progress-budget-val" class="stat-value">₹10,000</strong>
+              </div>
+              <div class="progress-stat">
+                <span class="stat-label">Total Spent</span>
+                <strong id="progress-spent-val" class="stat-value">₹0</strong>
+              </div>
+              <div class="progress-stat">
+                <span class="stat-label" id="progress-remaining-label">Remaining</span>
+                <strong id="progress-remaining-val" class="stat-value">₹10,000</strong>
+              </div>
+            </div>
+
+            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="budget-progress-track">
+              <div id="budget-progress-bar" class="progress-fill progress-green" style="width: 0%;"></div>
+            </div>
+
+            <div id="overspending-warning" class="alert-banner alert-danger hidden" role="alert">
+              <i data-lucide="alert-triangle"></i>
+              <span id="overspending-warning-text">Overspending Alert: Your expenses have exceeded your monthly budget!</span>
+            </div>
+          </section>
+
+          <!-- Smart Pacing & Financial Health Strip -->
+          <div class="pacing-health-grid" aria-label="Smart Pacing and Financial Health">
+            <article class="card pacing-card">
+              <div class="pacing-top">
+                <span class="summary-label">Daily Safe-to-Spend</span>
+                <span class="mini-icon icon-blue"><i data-lucide="gauge"></i></span>
+              </div>
+              <p id="pacing-daily-safe" class="pacing-value">₹0 / day</p>
+              <span id="pacing-daily-meta" class="summary-meta">Across remaining days this month</span>
+            </article>
+
+            <article class="card pacing-card">
+              <div class="pacing-top">
+                <span class="summary-label">Month-End Forecast</span>
+                <span class="mini-icon icon-purple"><i data-lucide="sparkles"></i></span>
+              </div>
+              <p id="pacing-forecast-val" class="pacing-value">₹0</p>
+              <span id="pacing-forecast-meta" class="summary-meta">Projected spend at current pace</span>
+            </article>
+
+            <article class="card pacing-card">
+              <div class="pacing-top">
+                <span class="summary-label">Financial Health Score</span>
+                <span id="health-score-badge" class="status-pill status-success">Excellent</span>
+              </div>
+              <div class="health-score-row">
+                <p id="health-score-val" class="pacing-value">100</p>
+                <span class="health-score-denom">/ 100</span>
+              </div>
+              <div class="progress-track progress-track-sm">
+                <div id="health-score-bar" class="progress-fill progress-green" style="width: 100%;"></div>
+              </div>
+            </article>
+          </div>
+
+          <!-- Dashboard Lower Grid: Recent Transactions + Insights & Smart Suggestions -->
+          <div class="dashboard-lower-grid">
+            <!-- Recent Transactions -->
+            <section class="card recent-transactions-card" aria-label="Recent Transactions">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Recent Transactions</h3>
+                  <p class="card-subtitle">Your 5 latest expenses</p>
+                </div>
+                <button id="view-all-transactions-btn" class="btn btn-outline btn-sm" type="button">
+                  <span>View All Transactions</span>
+                  <i data-lucide="arrow-right"></i>
+                </button>
+              </div>
+              <div id="recent-transactions-list" class="recent-list"></div>
+            </section>
+
+            <!-- Insights & Smart Saving Assistant Stack -->
+            <div class="insights-column">
+              <!-- Spending Insights -->
+              <section class="card insights-card" aria-label="Spending Insights">
+                <div class="card-header">
+                  <div class="header-with-icon">
+                    <span class="mini-icon icon-purple"><i data-lucide="sparkles"></i></span>
+                    <div>
+                      <h3 class="card-title">Spending Insights</h3>
+                      <p class="card-subtitle">Live analysis of your spending habits</p>
+                    </div>
+                  </div>
+                </div>
+                <ul id="spending-insights-list" class="insights-list"></ul>
+              </section>
+
+              <!-- Smart Saving Suggestions -->
+              <section class="card suggestions-card" aria-label="Smart Saving Suggestions">
+                <div class="card-header">
+                  <div class="header-with-icon">
+                    <span class="mini-icon icon-amber"><i data-lucide="lightbulb"></i></span>
+                    <div>
+                      <h3 class="card-title">Smart Saving Assistant</h3>
+                      <p class="card-subtitle">Personalized recommendations for you</p>
+                    </div>
+                  </div>
+                </div>
+                <ul id="smart-suggestions-list" class="suggestions-list"></ul>
+              </section>
+
+              <!-- Student Savings Goals -->
+              <section class="card goals-card" aria-label="Student Savings Goals">
+                <div class="card-header">
+                  <div class="header-with-icon">
+                    <span class="mini-icon icon-green"><i data-lucide="target"></i></span>
+                    <div>
+                      <h3 class="card-title">Student Savings Goals</h3>
+                      <p class="card-subtitle">Turn small daily savings into real milestones</p>
+                    </div>
+                  </div>
+                  <button id="add-goal-btn" class="btn btn-outline btn-sm" type="button">
+                    <i data-lucide="plus"></i>
+                    <span>Goal</span>
+                  </button>
+                </div>
+                <div id="savings-goals-list" class="goals-list"></div>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== TRANSACTIONS PAGE ===================== -->
+        <section id="page-transactions" class="page-view" aria-label="Transactions">
+          <div class="page-toolbar">
+            <div>
+              <h2 class="section-heading">All Transactions</h2>
+              <p class="section-subheading">Search, filter, edit, or export your recorded expenses</p>
+            </div>
+            <div class="toolbar-actions">
+              <button id="export-csv-btn" class="btn btn-outline" type="button">
+                <i data-lucide="download"></i>
+                <span>Export CSV</span>
+              </button>
+              <button id="transactions-add-btn" class="btn btn-primary" type="button">
+                <i data-lucide="plus"></i>
+                <span>Add Expense</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Filter Bar -->
+          <div class="card filter-card">
+            <div class="filter-grid">
+              <div class="filter-field search-field">
+                <label for="tx-search-input">Search</label>
+                <div class="input-with-icon">
+                  <i data-lucide="search"></i>
+                  <input id="tx-search-input" class="form-control" type="search" placeholder="Search by expense title or notes..." />
+                </div>
+              </div>
+              <div class="filter-field">
+                <label for="tx-category-filter">Category</label>
+                <select id="tx-category-filter" class="form-control">
+                  <option value="all">All Categories</option>
+                </select>
+              </div>
+              <div class="filter-field">
+                <label for="tx-month-filter">Month</label>
+                <select id="tx-month-filter" class="form-control">
+                  <option value="all">All Months</option>
+                </select>
+              </div>
+              <div class="filter-field">
+                <label for="tx-sort-filter">Sort By</label>
+                <select id="tx-sort-filter" class="form-control">
+                  <option value="newest">Newest First</option>
+                  <option value="oldest">Oldest First</option>
+                  <option value="highest">Highest Amount</option>
+                  <option value="lowest">Lowest Amount</option>
+                </select>
+              </div>
+            </div>
+            <div class="filter-summary-bar">
+              <span id="tx-result-count">Showing 0 transactions</span>
+              <span id="tx-result-total" class="filter-total">Total: ₹0</span>
+            </div>
+          </div>
+
+          <!-- Transactions Table Card -->
+          <div class="card table-card">
+            <div id="tx-table-wrapper" class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Expense Name</th>
+                    <th>Category</th>
+                    <th>Date</th>
+                    <th>Payment Method</th>
+                    <th class="text-right">Amount</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="tx-table-body"></tbody>
+              </table>
+            </div>
+            <div id="tx-empty-state" class="empty-state hidden">
+              <div class="empty-icon">
+                <i data-lucide="inbox"></i>
+              </div>
+              <h3 id="tx-empty-title">No transactions found</h3>
+              <p id="tx-empty-desc">Start tracking your student expenses by adding your first transaction.</p>
+              <div class="empty-actions">
+                <button id="tx-clear-filters-btn" class="btn btn-outline hidden" type="button">Clear Filters</button>
+                <button id="tx-empty-add-btn" class="btn btn-primary" type="button">
+                  <i data-lucide="plus"></i>
+                  <span>Add Expense</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== ANALYTICS PAGE ===================== -->
+        <section id="page-analytics" class="page-view" aria-label="Analytics">
+          <div class="page-toolbar">
+            <div>
+              <h2 class="section-heading">Spending Analytics</h2>
+              <p class="section-subheading">Visual breakdown of your spending patterns and budget performance</p>
+            </div>
+            <div class="toolbar-actions">
+              <div class="select-inline">
+                <label for="analytics-month-select" class="control-label">Month:</label>
+                <select id="analytics-month-select" class="form-control compact-select"></select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Analytics Summary Metrics -->
+          <div class="summary-grid analytics-kpis">
+            <article class="summary-card">
+              <div class="summary-card-top">
+                <span class="summary-label">Highest Category</span>
+                <div class="summary-icon icon-purple">
+                  <i data-lucide="award"></i>
+                </div>
+              </div>
+              <p id="analytics-top-category" class="summary-value summary-value-sm">—</p>
+              <span id="analytics-top-category-meta" class="summary-meta">No expenses yet</span>
+            </article>
+
+            <article class="summary-card">
+              <div class="summary-card-top">
+                <span class="summary-label">Transactions</span>
+                <div class="summary-icon icon-blue">
+                  <i data-lucide="hash"></i>
+                </div>
+              </div>
+              <p id="analytics-tx-count" class="summary-value">0</p>
+              <span class="summary-meta">Recorded this month</span>
+            </article>
+
+            <article class="summary-card">
+              <div class="summary-card-top">
+                <span class="summary-label">Average Expense</span>
+                <div class="summary-icon icon-green">
+                  <i data-lucide="calculator"></i>
+                </div>
+              </div>
+              <p id="analytics-avg-expense" class="summary-value">₹0</p>
+              <span class="summary-meta">Per transaction</span>
+            </article>
+
+            <article class="summary-card">
+              <div class="summary-card-top">
+                <span class="summary-label">Highest Single Expense</span>
+                <div class="summary-icon icon-amber">
+                  <i data-lucide="flame"></i>
+                </div>
+              </div>
+              <p id="analytics-max-expense" class="summary-value">₹0</p>
+              <span id="analytics-max-expense-meta" class="summary-meta">—</span>
+            </article>
+          </div>
+
+          <!-- Charts Grid -->
+          <div class="charts-grid">
+            <article class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Category-Wise Spending</h3>
+                  <p class="card-subtitle">Distribution across expense categories</p>
+                </div>
+              </div>
+              <div class="chart-container">
+                <canvas id="category-doughnut-chart"></canvas>
+                <div id="category-chart-empty" class="chart-empty hidden">
+                  <i data-lucide="pie-chart"></i>
+                  <p>No expenses in this month to display category breakdown.</p>
+                </div>
+              </div>
+            </article>
+
+            <article class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Budget vs Expenses</h3>
+                  <p class="card-subtitle">Monthly budget compared against spending and balance</p>
+                </div>
+              </div>
+              <div class="chart-container">
+                <canvas id="budget-bar-chart"></canvas>
+              </div>
+            </article>
+
+            <article class="card chart-card chart-card-wide">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Daily Spending Trend</h3>
+                  <p class="card-subtitle">Day-by-day spending flow across the selected month</p>
+                </div>
+              </div>
+              <div class="chart-container chart-container-wide">
+                <canvas id="daily-line-chart"></canvas>
+              </div>
+            </article>
+
+            <article class="card chart-card chart-card-wide">
+              <div class="card-header">
+                <div class="header-with-icon">
+                  <span class="mini-icon icon-purple"><i data-lucide="scale"></i></span>
+                  <div>
+                    <h3 class="card-title">Essentials vs Discretionary Balance</h3>
+                    <p class="card-subtitle">Needs (Food, Travel, Education, Healthcare, Bills) vs Wants (Shopping, Entertainment, Other)</p>
+                  </div>
+                </div>
+                <span id="needs-wants-ratio-pill" class="status-pill status-info">0% / 0%</span>
+              </div>
+              <div class="needs-wants-bar-wrap">
+                <div class="needs-wants-labels">
+                  <span id="needs-amount-label">Essentials: ₹0 (0%)</span>
+                  <span id="wants-amount-label">Discretionary: ₹0 (0%)</span>
+                </div>
+                <div class="split-progress-track">
+                  <div id="needs-progress-fill" class="split-fill-needs" style="width: 50%;"></div>
+                  <div id="wants-progress-fill" class="split-fill-wants" style="width: 50%;"></div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ===================== BUDGET SETTINGS PAGE ===================== -->
+        <section id="page-budget" class="page-view" aria-label="Budget Settings">
+          <div class="page-toolbar">
+            <div>
+              <h2 class="section-heading">Budget Settings</h2>
+              <p class="section-subheading">Configure your monthly budget, student profile, and data preferences</p>
+            </div>
+          </div>
+
+          <div class="budget-settings-grid">
+            <!-- Settings Form Card -->
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Profile &amp; Monthly Budget</h3>
+                  <p class="card-subtitle">Changes are saved automatically to your browser</p>
+                </div>
+              </div>
+
+              <div class="current-budget-highlight">
+                <div>
+                  <span class="stat-label">Current Monthly Budget</span>
+                  <strong id="settings-current-budget" class="highlight-amount">₹10,000</strong>
+                </div>
+                <div class="text-right">
+                  <span class="stat-label">This Month's Spending</span>
+                  <strong id="settings-current-spent" class="highlight-spent">₹0</strong>
+                </div>
+              </div>
+
+              <form id="budget-settings-form" class="settings-form" novalidate>
+                <div class="form-group">
+                  <label for="settings-student-name">Student Name</label>
+                  <input id="settings-student-name" class="form-control" type="text" maxlength="40" placeholder="Enter your name" required />
+                  <small id="settings-name-error" class="field-error"></small>
+                </div>
+
+                <div class="form-group">
+                  <label for="settings-monthly-budget">Monthly Budget (₹)</label>
+                  <input id="settings-monthly-budget" class="form-control" type="number" min="0" step="1" placeholder="e.g. 10000" required />
+                  <small id="settings-budget-error" class="field-error"></small>
+                </div>
+
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary">
+                    <i data-lucide="save"></i>
+                    <span>Save Settings</span>
+                  </button>
+                </div>
+              </form>
+            </article>
+
+            <!-- Smart Budget Alerts & Thresholds Card -->
+            <article class="card">
+              <div class="card-header">
+                <div class="header-with-icon">
+                  <span class="mini-icon icon-amber"><i data-lucide="bell-ring"></i></span>
+                  <div>
+                    <h3 class="card-title">Smart Budget Alerts</h3>
+                    <p class="card-subtitle">Automated threshold monitoring for this month</p>
+                  </div>
+                </div>
+              </div>
+
+              <div id="budget-alert-box" class="alert-status-stack"></div>
+
+              <div class="threshold-list">
+                <div class="threshold-item" id="threshold-60">
+                  <div class="threshold-dot dot-info"></div>
+                  <div>
+                    <strong>60% Threshold — Informational</strong>
+                    <p>Friendly heads-up that more than half of your budget is used.</p>
+                  </div>
+                </div>
+                <div class="threshold-item" id="threshold-85">
+                  <div class="threshold-dot dot-warning"></div>
+                  <div>
+                    <strong>85% Threshold — Warning</strong>
+                    <p>Caution alert advising you to slow down non-essential spending.</p>
+                  </div>
+                </div>
+                <div class="threshold-item" id="threshold-100">
+                  <div class="threshold-dot dot-danger"></div>
+                  <div>
+                    <strong>100% Threshold — Overspending Alert</strong>
+                    <p>Urgent notice when expenses reach or exceed your monthly budget.</p>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Smart Saving Assistant Copy & Data Management -->
+            <article class="card">
+              <div class="card-header">
+                <div class="header-with-icon">
+                  <span class="mini-icon icon-amber"><i data-lucide="lightbulb"></i></span>
+                  <div>
+                    <h3 class="card-title">Smart Saving Suggestions</h3>
+                    <p class="card-subtitle">Actionable advice derived from your current spending</p>
+                  </div>
+                </div>
+              </div>
+              <ul id="budget-suggestions-list" class="suggestions-list"></ul>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div class="header-with-icon">
+                  <span class="mini-icon icon-blue"><i data-lucide="database"></i></span>
+                  <div>
+                    <h3 class="card-title">Data &amp; Demo Controls</h3>
+                    <p class="card-subtitle">Export your records or reset demo data for presentations</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="data-actions-stack">
+                <div class="data-action-row">
+                  <div>
+                    <strong>50 / 30 / 20 Student Budget Guide</strong>
+                    <p id="budget-503020-summary">Recommended split for your budget: Needs ₹5,000 • Wants ₹3,000 • Savings ₹2,000</p>
+                  </div>
+                  <span class="status-pill status-info">Smart Rule</span>
+                </div>
+
+                <div class="data-action-row">
+                  <div>
+                    <strong>Export Transactions (CSV)</strong>
+                    <p>Download all stored expenses as a spreadsheet-compatible CSV file.</p>
+                  </div>
+                  <button id="settings-export-csv-btn" class="btn btn-outline" type="button">
+                    <i data-lucide="download"></i>
+                    <span>Export CSV</span>
+                  </button>
+                </div>
+
+                <div class="data-action-row">
+                  <div>
+                    <strong>Full JSON Backup</strong>
+                    <p>Download transactions, budget, profile, and savings goals in one backup file.</p>
+                  </div>
+                  <button id="settings-export-json-btn" class="btn btn-outline" type="button">
+                    <i data-lucide="file-json"></i>
+                    <span>Backup JSON</span>
+                  </button>
+                </div>
+
+                <div class="data-action-row danger-zone">
+                  <div>
+                    <strong>Reset Demo Data</strong>
+                    <p>Restore the default ₹10,000 budget, "Student" profile, and 10 sample transactions.</p>
+                  </div>
+                  <button id="reset-demo-btn" class="btn btn-danger-outline" type="button">
+                    <i data-lucide="rotate-ccw"></i>
+                    <span>Reset Demo Data</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ===================== ADD / EDIT EXPENSE MODAL ===================== -->
+  <div id="expense-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="expense-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="expense-modal-title" class="modal-title">Add New Expense</h2>
+          <p class="modal-subtitle">Record a transaction to keep your budget up to date</p>
+        </div>
+        <button id="expense-modal-close" class="icon-btn" type="button" aria-label="Close modal">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <form id="expense-form" class="modal-form" novalidate>
+        <input type="hidden" id="expense-id" value="" />
+
+        <!-- Smart Quick Entry & 1-Click Presets -->
+        <div id="smart-quick-entry-box" class="smart-entry-box">
+          <label for="expense-quick-parse" class="smart-entry-label">
+            <i data-lucide="wand-2"></i>
+            <span>Smart Quick Fill (Auto-detects amount, category &amp; payment)</span>
+          </label>
+          <div class="quick-parse-row">
+            <input id="expense-quick-parse" class="form-control" type="text" placeholder='Try: "180 canteen lunch via upi" or "90 metro"' />
+            <button id="expense-quick-apply-btn" class="btn btn-outline btn-sm" type="button">Fill</button>
+          </div>
+          <div class="preset-chips" aria-label="Quick student expense presets">
+            <button type="button" class="preset-chip" data-preset-title="Canteen Lunch" data-preset-amount="120" data-preset-cat="Food">Lunch ₹120</button>
+            <button type="button" class="preset-chip" data-preset-title="Auto / Metro" data-preset-amount="50" data-preset-cat="Travel">Auto ₹50</button>
+            <button type="button" class="preset-chip" data-preset-title="Chai &amp; Snacks" data-preset-amount="40" data-preset-cat="Food">Chai ₹40</button>
+            <button type="button" class="preset-chip" data-preset-title="Lab Printouts" data-preset-amount="30" data-preset-cat="Education">Printout ₹30</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="expense-title">Expense Title <span class="required">*</span></label>
+          <input id="expense-title" class="form-control" type="text" maxlength="80" placeholder="e.g. College Lunch, Bus Pass" required />
+          <small id="error-title" class="field-error"></small>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="expense-amount">Amount (₹) <span class="required">*</span></label>
+            <input id="expense-amount" class="form-control" type="number" min="0.01" step="0.01" placeholder="e.g. 200" required />
+            <small id="error-amount" class="field-error"></small>
+          </div>
+
+          <div class="form-group">
+            <label for="expense-date">Date <span class="required">*</span></label>
+            <input id="expense-date" class="form-control" type="date" required />
+            <small id="error-date" class="field-error"></small>
+          </div>
+        </div>
+
+        <!-- Split with Friends -->
+        <div class="split-expense-box">
+          <label class="split-toggle-label">
+            <input type="checkbox" id="expense-split-toggle" />
+            <span>Split with Friends (record only my share)</span>
+          </label>
+          <div id="expense-split-controls" class="split-controls hidden">
+            <label for="expense-split-count">Split among people:</label>
+            <input id="expense-split-count" class="form-control split-count-input" type="number" min="2" max="20" value="2" />
+            <span id="expense-split-preview" class="split-preview-text">Your share: ₹0</span>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="expense-category">Category <span class="required">*</span></label>
+            <select id="expense-category" class="form-control" required>
+              <option value="">Select category</option>
+            </select>
+            <small id="error-category" class="field-error"></small>
+          </div>
+
+          <div class="form-group">
+            <label for="expense-payment">Payment Method</label>
+            <select id="expense-payment" class="form-control"></select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="expense-notes">Notes <span class="optional">(Optional)</span></label>
+          <textarea id="expense-notes" class="form-control" rows="2" maxlength="200" placeholder="Add any helpful details..."></textarea>
+        </div>
+
+        <!-- Live Impact Preview -->
+        <div id="expense-impact-preview" class="impact-preview hidden" role="status">
+          <i data-lucide="activity"></i>
+          <span id="expense-impact-text"></span>
+        </div>
+
+        <div class="modal-footer">
+          <button id="expense-cancel-btn" class="btn btn-outline" type="button">Cancel</button>
+          <button id="expense-submit-btn" class="btn btn-primary" type="submit">
+            <i data-lucide="check"></i>
+            <span>Save Expense</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== ADD GOAL MODAL ===================== -->
+  <div id="goal-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="goal-modal-title">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <div>
+          <h2 id="goal-modal-title" class="modal-title">New Savings Goal</h2>
+          <p class="modal-subtitle">Set a student milestone to stay motivated</p>
+        </div>
+        <button id="goal-modal-close" class="icon-btn" type="button" aria-label="Close goal modal">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form id="goal-form" class="modal-form" novalidate>
+        <div class="form-group">
+          <label for="goal-name">Goal Name <span class="required">*</span></label>
+          <input id="goal-name" class="form-control" type="text" maxlength="50" placeholder="e.g. Exam Prep Books, New Earbuds" required />
+          <small id="goal-name-error" class="field-error"></small>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="goal-target">Target (₹) <span class="required">*</span></label>
+            <input id="goal-target" class="form-control" type="number" min="1" step="1" placeholder="e.g. 3000" required />
+            <small id="goal-target-error" class="field-error"></small>
+          </div>
+          <div class="form-group">
+            <label for="goal-saved">Already Saved (₹)</label>
+            <input id="goal-saved" class="form-control" type="number" min="0" step="1" value="0" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="goal-cancel-btn" class="btn btn-outline" type="button">Cancel</button>
+          <button type="submit" class="btn btn-primary">
+            <i data-lucide="target"></i>
+            <span>Create Goal</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== CONFIRMATION MODAL ===================== -->
+  <div id="confirm-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="modal-card modal-card-sm">
+      <div class="confirm-body">
+        <div class="confirm-icon">
+          <i data-lucide="alert-circle"></i>
+        </div>
+        <h2 id="confirm-modal-title" class="modal-title">Confirm Action</h2>
+        <p id="confirm-modal-message" class="confirm-message">Are you sure you want to continue?</p>
+      </div>
+      <div class="modal-footer modal-footer-center">
+        <button id="confirm-cancel-btn" class="btn btn-outline" type="button">Cancel</button>
+        <button id="confirm-ok-btn" class="btn btn-danger" type="button">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== TOAST CONTAINER ===================== -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
